@@ -10,7 +10,14 @@ license = "MPL-2.0"
 edition = "2021"
 exclude = ["package.json", "tests/**"]
 
-[dependencies]
+[dependencies.yggdrasil-core]
+version = "0.1.*"
+path = 'C:\Users\Dell\CLionProjects\yggdrasil-rs\projects\ygg-core'
+
+[dependencies.yggdrasil-rt]
+version = "0.0.*"
+path = 'C:\Users\Dell\CLionProjects\yggdrasil-rs\projects\ygg-rt'
+
 
 [dev-dependencies]
 
