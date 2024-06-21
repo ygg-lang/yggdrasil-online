@@ -1,8 +1,9 @@
 use std::collections::BTreeMap;
 use std::str::FromStr;
-use yggdrasil_core::optimize::{InsertIgnore, RefineRules};
-use yggdrasil_core::{ChoiceExpression, ConcatExpression, ExpressionKind, GrammarInfo, GrammarRule, UnaryExpression, YggdrasilANTLR, YggdrasilExpression, YggdrasilOperator};
+use yggdrasil_error::YggdrasilError;
+
 use yggdrasil_rt::{OutputResult, Regex, State, YggdrasilParser, YggdrasilRule};
+use yggdrasil_shared::{ChoiceExpression, ConcatExpression, ExpressionBody, GrammarInfo, GrammarRule, parse_grammar, UnaryExpression, YggdrasilExpression, YggdrasilOperator};
 
 pub struct Kabbalah {
     grammar: GrammarInfo,
@@ -10,12 +11,10 @@ pub struct Kabbalah {
 }
 
 impl FromStr for Kabbalah {
-    type Err = ();
+    type Err = YggdrasilError;
 
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        let mut info = YggdrasilANTLR::parse(s).expect("fail");
-        info = InsertIgnore::default().optimize(&info).unwrap();
-        info = RefineRules::default().optimize(&info).unwrap();
+    fn from_str(s: &str) -> Result<Self, YggdrasilError> {
+        let mut info = parse_grammar(s)?;
         Ok(Self {
             grammar: info,
             rules: Default::default(),
@@ -29,13 +28,8 @@ pub struct DynamicRule {
 }
 
 impl YggdrasilRule for DynamicRule {
-    fn all_rules() -> &'static [Self] {
-        &[]
-    }
-
-    fn is_ignore(&self) -> bool {
-        false
-    }
+    
+    
 }
 
 type Input<'i> = Box<State<'i, DynamicRule>>;
@@ -59,22 +53,22 @@ impl Kabbalah {
     }
 
     fn walk_node(&self, state: Input, node: &YggdrasilExpression) -> Output {
-        match &node.kind {
-            ExpressionKind::Ignored => {
+        match &node.body {
+            ExpressionBody::Ignored => {
                 self.walk_ignored(state)
             }
-            ExpressionKind::Function(_) => { todo!() }
-            ExpressionKind::Choice(v) => {
+
+            ExpressionBody::Choice(v) => {
                 self.walk_choice(state, v)
             }
-            ExpressionKind::Concat(v) => {
+            ExpressionBody::Concat(v) => {
                 self.walk_concat(state, v)
             }
-            ExpressionKind::Unary(v) => {
+            ExpressionBody::Unary(v) => {
                 self.walk_unary(state, v)
             }
-            ExpressionKind::Rule(_) => { todo!() }
-            ExpressionKind::Text(s) => {
+
+            ExpressionBody::Text(s) => {
                 match s.insensitive {
                     true => {
                         state.match_string_exact(&s.text)
@@ -84,10 +78,10 @@ impl Kabbalah {
                     }
                 }
             }
-            ExpressionKind::CharacterAny => {
+            ExpressionBody::CharacterAny => {
                 state.match_char_if(|_| true)
             }
-            ExpressionKind::Boolean(v) => {
+            ExpressionBody::Boolean(v) => {
                 match v {
                     true => {
                         state.match_insensitive("true")
@@ -97,13 +91,17 @@ impl Kabbalah {
                     }
                 }
             }
-            ExpressionKind::Regex(v) => {
+            ExpressionBody::Regex(v) => {
                 match Regex::new(&v.raw) {
                     Ok(o) => { state.match_regex(&o) }
                     Err(_) => { todo!() }
                 }
             }
-            ExpressionKind::Data(_) => { unreachable!() }
+            ExpressionBody::Rule(_) => { todo!() }
+            ExpressionBody::Call(_) => {todo!()}
+            ExpressionBody::CharacterRestOfLine => {todo!()}
+            ExpressionBody::CharacterRange(_) => {todo!()}
+            ExpressionBody::Integer(_) => {todo!()}
         }
     }
     fn walk_choice(&self, state: Input, choice: &ChoiceExpression) -> Output {
@@ -137,20 +135,23 @@ impl Kabbalah {
                     out = state.optional(|s| self.walk_node(out, s))?
                 }
                 YggdrasilOperator::Negative => {}
-
-                YggdrasilOperator::Repeats => {}
+                YggdrasilOperator::Repeats => {
+                    out = state.repeat(|s| self.walk_node(out, s))?
+                }
                 YggdrasilOperator::Repeat1 => {}
                 YggdrasilOperator::Boxing => {}
                 YggdrasilOperator::RepeatsBetween(_, _) => {}
-                YggdrasilOperator::Remark => {}
                 YggdrasilOperator::Recursive => {}
             }
         }
         Ok(out)
     }
 
-
+    /// `(WhiteSpace | Newline)* ==> WhiteSpace* | Newline*`
     fn walk_ignored(&self, state: Input) -> Output {
+        for rule in self.grammar.rules.values().filter(| f| f.ignored) {
+            todo!()
+        }
         todo!()
     }
 }

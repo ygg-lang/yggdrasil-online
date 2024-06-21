@@ -2,21 +2,25 @@
 name = "yggdrasil-vm"
 version = "0.0.0"
 authors = ["Aster <192607617@qq.com>"]
-description = "..."
+description = "Dynamically interpreted syntax tree with yggdrasil grammar"
 repository = "https://github.com/oovm/sub_projects"
-documentation = "https://docs.rs/sub_projects"
-readme = "Readme.md"
+documentation = "https://docs.rs/yggdrasil-vm"
+readme = "readme.md"
 license = "MPL-2.0"
 edition = "2021"
 exclude = ["package.json", "tests/**"]
 
-[dependencies.yggdrasil-core]
-version = "0.1.*"
-path = 'C:\Users\Dell\CLionProjects\yggdrasil-rs\projects\ygg-core'
+[dependencies.yggdrasil-shared]
+version = "0.2.5"
+#path = 'C:\Users\Dell\CLionProjects\yggdrasil.rs\projects\ygg-core'
+
+[dependencies.yggdrasil-error]
+version = "0.1.4"
+#path = 'C:\Users\Dell\CLionProjects\yggdrasil.rs\projects\ygg-rt'
 
 [dependencies.yggdrasil-rt]
-version = "0.0.*"
-path = 'C:\Users\Dell\CLionProjects\yggdrasil-rs\projects\ygg-rt'
+version = "0.1.3"
+#path = 'C:\Users\Dell\CLionProjects\yggdrasil.rs\projects\ygg-rt'
 
 
 [dev-dependencies]
